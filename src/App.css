@@ -151,6 +151,47 @@ canvas {
   letter-spacing: 0.08em;
 }
 
+.voice-guidance-controls {
+  position: absolute;
+  bottom: 8rem;
+  left: 50%;
+  z-index: 11;
+  display: flex;
+  max-width: calc(100vw - 2rem);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.voice-guidance-controls button {
+  border: 1px solid #4ade80;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #4ade80;
+  padding: 0.55rem 0.75rem;
+  font-family: 'Arial', sans-serif;
+  cursor: pointer;
+}
+
+.voice-guidance-controls button[aria-pressed='true'] {
+  background: #4ade80;
+  color: #0a0a0a;
+}
+
+.voice-guidance-controls button:disabled {
+  border-color: #555555;
+  color: #777777;
+  cursor: not-allowed;
+}
+
+.voice-guidance-message {
+  width: 100%;
+  color: #ffb4a2;
+  font: 0.8rem 'Arial', sans-serif;
+  text-align: center;
+}
+
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }

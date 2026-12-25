@@ -2,6 +2,10 @@
 
 A React and TypeScript app built with Vite. It uses MediaPipe Pose to track
 movement and provides coaching feedback while practicing the Yang 24 form.
+Optional voice guidance speaks new feedback using the browser's built-in speech
+synthesis when supported. Speech uses a slower rate and maximum browser speech
+volume; adjust your device or browser volume if it is too quiet. Available voices
+and their sound quality depend on your browser and operating system.
 
 ## Getting Started
 

@@ -4,6 +4,7 @@ import type { NormalizedLandmarkList } from '@mediapipe/pose';
 import { Camera } from '@mediapipe/camera_utils';
 import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';
 import { POSE_CONNECTIONS } from '@mediapipe/pose';
+import { useVoiceGuidance } from './useVoiceGuidance';
 import './App.css';
 
 const TAI_CHI_SYSTEM_PROMPT = `You are a Tai Chi form coach specializing in the Yang 24 form. 
@@ -28,6 +29,7 @@ function App() {
   const [started, setStarted] = useState(false);
   const [feedback, setFeedback] = useState('Stand in front of the camera. Begin your form when ready.');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const voiceGuidance = useVoiceGuidance(feedback, started);
 
   const getClaudeFeedback = useCallback(async (landmarks: NormalizedLandmarkList) => {
     const now = Date.now();
@@ -174,6 +176,41 @@ function App() {
             <span className="status-text">
               {isAnalyzing ? 'ANALYZING...' : 'TRACKING'}
             </span>
+          </div>
+          <div className="voice-guidance-controls" aria-label="Voice guidance controls">
+            <button
+              type="button"
+              aria-pressed={voiceGuidance.enabled}
+              disabled={!voiceGuidance.supported}
+              onClick={voiceGuidance.toggleEnabled}
+            >
+              Voice Guidance: {voiceGuidance.enabled ? 'On' : 'Off'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={voiceGuidance.muted}
+              disabled={!voiceGuidance.supported || !voiceGuidance.enabled}
+              onClick={voiceGuidance.toggleMuted}
+            >
+              {voiceGuidance.muted ? 'Unmute' : 'Mute'}
+            </button>
+            <button
+              type="button"
+              disabled={!voiceGuidance.supported || !voiceGuidance.isSpeaking}
+              onClick={voiceGuidance.stopSpeaking}
+            >
+              Stop Speaking
+            </button>
+            {!voiceGuidance.supported && (
+              <span className="voice-guidance-message" role="status">
+                Voice guidance is not supported in this browser.
+              </span>
+            )}
+            {voiceGuidance.error && (
+              <span className="voice-guidance-message" role="status">
+                {voiceGuidance.error}
+              </span>
+            )}
           </div>
           <div className="feedback-panel">
             <div className="label">Coach</div>
