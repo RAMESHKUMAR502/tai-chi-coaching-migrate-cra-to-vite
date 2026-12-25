@@ -1,5 +1,6 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { Pose } from '@mediapipe/pose';
+import type { NormalizedLandmarkList } from '@mediapipe/pose';
 import { Camera } from '@mediapipe/camera_utils';
 import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';
 import { POSE_CONNECTIONS } from '@mediapipe/pose';
@@ -17,18 +18,18 @@ Examples: "Relax your shoulders down away from your ears."
 "Let your wrists lead the movement with soft, flowing energy."`;
 
 function App() {
-  const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const cameraRef = useRef(null);
-  const poseRef = useRef(null);
-  const lastCallRef = useRef(0);
-  const landmarksRef = useRef(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cameraRef = useRef<Camera | null>(null);
+  const poseRef = useRef<Pose | null>(null);
+  const lastCallRef = useRef<number>(0);
+  const landmarksRef = useRef<NormalizedLandmarkList | null>(null);
 
   const [started, setStarted] = useState(false);
   const [feedback, setFeedback] = useState('Stand in front of the camera. Begin your form when ready.');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const getClaudeFeedback = useCallback(async (landmarks) => {
+  const getClaudeFeedback = useCallback(async (landmarks: NormalizedLandmarkList) => {
     const now = Date.now();
     if (now - lastCallRef.current < 5000 || isAnalyzing) return;
     lastCallRef.current = now;
@@ -49,7 +50,11 @@ function App() {
       right_ankle: landmarks[28],
     };
 
-    const simplified = Object.entries(keyPoints).reduce((acc, [key, val]) => {
+    const simplified = Object.entries(keyPoints).reduce<Record<string, {
+      x: string;
+      y: string;
+      visibility: string | undefined;
+    }>>((acc, [key, val]) => {
       if (val) acc[key] = { x: val.x.toFixed(2), y: val.y.toFixed(2), visibility: val.visibility?.toFixed(2) };
       return acc;
     }, {});
@@ -72,8 +77,8 @@ function App() {
       const data = await response.json();
       const tip = data.content?.[0]?.text || 'Keep flowing. Maintain your center.';
       setFeedback(tip);
-    } catch (err) {
-      console.error('Claude API error:', err);
+    } catch (error) {
+      console.error('Claude API error:', error);
       setFeedback('Stay present. Continue your form with slow, deliberate movement.');
     } finally {
       setIsAnalyzing(false);
@@ -99,6 +104,7 @@ function App() {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       canvas.width = results.image.width;
       canvas.height = results.image.height;
 
@@ -122,7 +128,13 @@ function App() {
 
     poseRef.current = pose;
 
-    const camera = new Camera(videoRef.current, {
+    const video = videoRef.current;
+    if (!video) {
+      void pose.close();
+      return;
+    }
+
+    const camera = new Camera(video, {
       onFrame: async () => {
         if (poseRef.current && videoRef.current) {
           await poseRef.current.send({ image: videoRef.current });
@@ -136,8 +148,8 @@ function App() {
     cameraRef.current = camera;
 
     return () => {
-      camera.stop();
-      pose.close();
+      void camera.stop();
+      void pose.close();
     };
   }, [started, getClaudeFeedback]);
 
